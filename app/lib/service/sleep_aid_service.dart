@@ -14,6 +14,9 @@ class SleepAidService {
   List<SleepSound> get bundledSounds => _bundledSounds;
 
   void playSound(SleepSound sound, DateTime now, {Duration? timer}) {
+    if (timer != null && timer <= Duration.zero) {
+      throw Exception('Timer must be longer than zero');
+    }
     _sound = sound;
     _stopAt = timer == null ? null : now.add(timer);
   }

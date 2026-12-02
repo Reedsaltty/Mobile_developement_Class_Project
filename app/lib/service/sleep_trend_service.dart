@@ -8,7 +8,7 @@ class SleepTrendService {
     DateTime now,
   ) {
     final kept = _within(sessions, period, now);
-    final isPartial = kept.length < period.days;
+    final isPartial = _countNights(kept) < period.days;
     if (kept.isEmpty) {
       return TrendSummary(0, null, null, null, isPartial);
     }
@@ -45,6 +45,16 @@ class SleepTrendService {
       debt += s.nightDebt();
     }
     return debt;
+  }
+
+  // Sessions starting on the same date count as one night
+  int _countNights(List<Sleepsession> sessions) {
+    return sessions
+        .map(
+          (s) => DateTime(s.startTime.year, s.startTime.month, s.startTime.day),
+        )
+        .toSet()
+        .length;
   }
 
   List<Sleepsession> _within(

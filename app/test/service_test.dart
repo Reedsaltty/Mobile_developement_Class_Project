@@ -332,10 +332,14 @@ void main() {
   group("SleepTrendService", () {
     final now = DateTime(2026, 11, 30, 12, 0);
 
-    Sleepsession night(int daysAgo, int hours, {int? quality}) {
-      final start = DateTime(2026, 11, 30 - daysAgo, 23, 0);
+    Sleepsession sessionAt(DateTime start, int hours) {
       final session = Sleepsession(start, goalService.currentGoal, false);
       session.finish(start.add(Duration(hours: hours)));
+      return session;
+    }
+
+    Sleepsession night(int daysAgo, int hours, {int? quality}) {
+      final session = sessionAt(DateTime(2026, 11, 30 - daysAgo, 23, 0), hours);
       if (quality != null) {
         session.rateQuality(quality);
       }
@@ -386,9 +390,22 @@ void main() {
 
     test("A night exactly 7 days ago is outside the week", () {
       final summary = trendService.weeklyStats([
-        night(8, 8),
-      ], DateTime(2026, 11, 29, 23, 0));
+        sessionAt(now.subtract(Duration(days: 7)), 8),
+      ], now);
       expect(summary.count, 0);
+    });
+
+    test("7 sessions over 4 days are a partial week", () {
+      final sessions = [
+        for (int day = 26; day <= 28; day++) ...[
+          sessionAt(DateTime(2026, 11, day, 14, 0), 1),
+          sessionAt(DateTime(2026, 11, day, 23, 0), 8),
+        ],
+        night(1, 8),
+      ];
+      final summary = trendService.weeklyStats(sessions, now);
+      expect(summary.count, 7);
+      expect(summary.isPartial, true);
     });
 
     test("weeklyDebt adds up this week only and is never negative", () {
@@ -420,6 +437,18 @@ void main() {
       aidService.playSound(sound, now, timer: Duration(minutes: 30));
       expect(aidService.playingAt(now.add(Duration(minutes: 29))), sound);
       expect(aidService.playingAt(now.add(Duration(minutes: 30))), isNull);
+    });
+
+    test("A zero or negative timer is rejected and changes nothing", () {
+      final sounds = aidService.bundledSounds;
+      aidService.playSound(sounds[0], now);
+      for (final timer in [Duration.zero, Duration(minutes: -1)]) {
+        expect(
+          () => aidService.playSound(sounds[1], now, timer: timer),
+          throwsException,
+        );
+      }
+      expect(aidService.playingAt(now), sounds[0]);
     });
 
     test("A new sound replaces the old sound and its timer", () {
