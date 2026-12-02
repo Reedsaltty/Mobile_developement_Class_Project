@@ -25,7 +25,11 @@ class ReminderService {
       }
     }
     // ?? means: use time if it is not null, otherwise the suggestion
-    final reminder = Reminder(time ?? suggestBedtime(), repeatDays, enabled);
+    final reminder = Reminder(
+      time ?? suggestBedtime(),
+      Set.of(repeatDays),
+      enabled,
+    );
     _reminder = reminder;
     return reminder;
   }

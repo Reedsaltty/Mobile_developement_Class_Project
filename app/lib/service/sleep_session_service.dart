@@ -3,13 +3,15 @@ import '../model/SleepSession.dart';
 import '../model/SoundEvent.dart';
 import '../model/SoundSummary.dart';
 import 'sleep_goal_service.dart';
+import 'sleep_trend_service.dart';
 
 class SleepSessionService {
   final SleepGoalService _goals;
+  final SleepTrendService _trends;
   Sleepsession? _current; // null = nothing running
   final List<Sleepsession> _history = []; // saved nights
 
-  SleepSessionService(this._goals);
+  SleepSessionService(this._goals, this._trends);
 
   Sleepsession? get currentSession => _current;
   List<Sleepsession> get history => List.unmodifiable(_history);
@@ -72,9 +74,13 @@ class SleepSessionService {
 
   // Returns the first rule that matches, or null
   String? _tip(Sleepsession session, Soundsummary? summary) {
+    final nights = _history
+        .where((s) => !s.startTime.isAfter(session.startTime))
+        .toList();
+
     // 1. Late by more than 30 minutes on the last 3 saved nights
-    if (_history.length >= 3) {
-      final lastThree = _history.sublist(_history.length - 3);
+    if (nights.length >= 3) {
+      final lastThree = nights.sublist(nights.length - 3);
       final allLate = lastThree.every(
         (s) => s.bedtimeGap() > const Duration(minutes: 30),
       );
@@ -84,13 +90,7 @@ class SleepSessionService {
     }
 
     // 2. More than 5 hours of debt in the last 7 days
-    final weekAgo = session.startTime.subtract(const Duration(days: 7));
-    Duration weeklyDebt = Duration.zero;
-    for (final s in _history) {
-      if (s.startTime.isAfter(weekAgo)) {
-        weeklyDebt += s.nightDebt();
-      }
-    }
+    final weeklyDebt = _trends.weeklyDebt(nights, session.startTime);
     if (weeklyDebt > const Duration(hours: 5)) {
       return 'You are over 5 hours short on sleep this week. Try an earlier night.';
     }

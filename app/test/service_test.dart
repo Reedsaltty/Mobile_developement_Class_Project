@@ -1,18 +1,27 @@
+import 'package:app/model/SleepReport.dart';
+import 'package:app/model/SleepSession.dart';
 import 'package:app/model/SoundEvent.dart';
+import 'package:app/model/TrendSummary.dart';
 import 'package:app/service/reminder_service.dart';
+import 'package:app/service/sleep_aid_service.dart';
 import 'package:app/service/sleep_goal_service.dart';
 import 'package:app/service/sleep_session_service.dart';
+import 'package:app/service/sleep_trend_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late SleepGoalService goalService;
   late SleepSessionService sessionService;
   late ReminderService reminderService;
+  late SleepTrendService trendService;
+  late SleepAidService aidService;
 
   setUp(() {
     goalService = SleepGoalService();
-    sessionService = SleepSessionService(goalService); // same goal service
-    reminderService = ReminderService(goalService); // shared by both
+    trendService = SleepTrendService();
+    sessionService = SleepSessionService(goalService, trendService);
+    reminderService = ReminderService(goalService);
+    aidService = SleepAidService();
   });
 
   group("SleepGoalService", () {
@@ -70,9 +79,7 @@ void main() {
 
     test("5. A 29-minute session is discarded", () {
       sessionService.startSession(DateTime(2026, 11, 16, 23, 0));
-      final report = sessionService.stopSession(
-        DateTime(2026, 11, 16, 23, 29),
-      );
+      final report = sessionService.stopSession(DateTime(2026, 11, 16, 23, 29));
       expect(report, isNull);
       expect(sessionService.history.isEmpty, true);
       expect(sessionService.currentSession, isNull);
@@ -80,9 +87,7 @@ void main() {
 
     test("6. A session of exactly 30 minutes is kept", () {
       sessionService.startSession(DateTime(2026, 11, 16, 23, 0));
-      final report = sessionService.stopSession(
-        DateTime(2026, 11, 16, 23, 30),
-      );
+      final report = sessionService.stopSession(DateTime(2026, 11, 16, 23, 30));
       expect(report, isNotNull);
       expect(sessionService.history.length, 1);
     });
@@ -93,9 +98,7 @@ void main() {
         wakeTime: Duration(hours: 6, minutes: 30),
       );
       sessionService.startSession(DateTime(2026, 11, 16, 23, 15));
-      final report = sessionService.stopSession(
-        DateTime(2026, 11, 17, 6, 30),
-      )!;
+      final report = sessionService.stopSession(DateTime(2026, 11, 17, 6, 30))!;
       expect(report.duration, Duration(hours: 7, minutes: 15));
       expect(report.rating, 91);
       expect(report.bedtimeGap, Duration(minutes: 45));
@@ -134,9 +137,7 @@ void main() {
 
     test("12. With recording off the report has no sound summary", () {
       sessionService.startSession(DateTime(2026, 11, 16, 23, 0));
-      final report = sessionService.stopSession(
-        DateTime(2026, 11, 17, 7, 0),
-      )!;
+      final report = sessionService.stopSession(DateTime(2026, 11, 17, 7, 0))!;
       expect(report.soundSummary, isNull);
     });
 
@@ -153,9 +154,7 @@ void main() {
           0.9,
         ),
       );
-      final report = sessionService.stopSession(
-        DateTime(2026, 11, 17, 7, 0),
-      )!;
+      final report = sessionService.stopSession(DateTime(2026, 11, 17, 7, 0))!;
       expect(report.soundSummary!.snoring, Duration(minutes: 40));
       expect(report.tip, contains('snored'));
     });
@@ -164,7 +163,9 @@ void main() {
       final session = sessionService.startSession(
         DateTime(2026, 11, 16, 23, 0),
       );
-      sessionService.stopSession(DateTime(2026, 11, 17, 5, 0)); // 6 h of an 8 h goal
+      sessionService.stopSession(
+        DateTime(2026, 11, 17, 5, 0),
+      ); // 6 h of an 8 h goal
       expect(sessionService.calculateRating(session), 75);
     });
 
@@ -180,10 +181,116 @@ void main() {
         throwsException,
       );
     });
+
+    Sleepreport night(DateTime start, Duration length) {
+      sessionService.startSession(start);
+      return sessionService.stopSession(start.add(length))!;
+    }
+
+    test("3 late nights in a row give a bedtime tip", () {
+      expect(
+        night(DateTime(2026, 11, 16, 23, 31), Duration(hours: 8)).tip,
+        isNull,
+      );
+      expect(
+        night(DateTime(2026, 11, 17, 23, 31), Duration(hours: 8)).tip,
+        isNull,
+      );
+      expect(
+        night(DateTime(2026, 11, 18, 23, 31), Duration(hours: 8)).tip,
+        contains('3 nights in a row'),
+      );
+    });
+
+    test("3 nights exactly 30 minutes late give no tip", () {
+      night(DateTime(2026, 11, 16, 23, 30), Duration(hours: 8));
+      night(DateTime(2026, 11, 17, 23, 30), Duration(hours: 8));
+      expect(
+        night(DateTime(2026, 11, 18, 23, 30), Duration(hours: 8)).tip,
+        isNull,
+      );
+    });
+
+    test("Over 5 hours of weekly debt gives a debt tip", () {
+      night(DateTime(2026, 11, 16, 23, 0), Duration(hours: 5));
+      expect(
+        night(
+          DateTime(2026, 11, 17, 23, 0),
+          Duration(hours: 5, minutes: 59),
+        ).tip,
+        contains('5 hours short'),
+      );
+    });
+
+    test("Exactly 5 hours of weekly debt gives no tip", () {
+      night(DateTime(2026, 11, 16, 23, 0), Duration(hours: 5));
+      expect(
+        night(DateTime(2026, 11, 17, 23, 0), Duration(hours: 6)).tip,
+        isNull,
+      );
+    });
+
+    test("Rebuilding an old report ignores later nights", () {
+      night(DateTime(2026, 11, 16, 23, 0), Duration(hours: 8));
+      final first = sessionService.history.first;
+      for (int day = 17; day <= 19; day++) {
+        night(DateTime(2026, 11, day, 23, 45), Duration(hours: 5));
+      }
+      expect(sessionService.buildReport(first).tip, isNull);
+    });
+
+    test("forgotToStop is false at 16 hours and true after", () {
+      expect(
+        night(DateTime(2026, 11, 16, 23, 0), Duration(hours: 16)).forgotToStop,
+        false,
+      );
+      expect(
+        night(
+          DateTime(2026, 11, 17, 23, 0),
+          Duration(hours: 16, minutes: 1),
+        ).forgotToStop,
+        true,
+      );
+    });
+
+    test("The sound summary adds up snoring and counts the rest", () {
+      sessionService.startSession(
+        DateTime(2026, 11, 16, 23, 0),
+        recordSound: true,
+      );
+      const types = [
+        SoundType.snoring,
+        SoundType.snoring,
+        SoundType.cough,
+        SoundType.talking,
+        SoundType.talking,
+        SoundType.noise,
+        SoundType.noise,
+        SoundType.noise,
+      ];
+      for (final type in types) {
+        sessionService.recordSoundEvent(
+          Soundevent(
+            type,
+            Duration(minutes: 2),
+            DateTime(2026, 11, 17, 2, 0),
+            0.9,
+          ),
+        );
+      }
+      final summary = sessionService
+          .stopSession(DateTime(2026, 11, 17, 7, 0))!
+          .soundSummary!;
+      expect(summary.snoring, Duration(minutes: 4));
+      expect(summary.cough, 1);
+      expect(summary.talking, 2);
+      expect(summary.noise, 3);
+    });
   });
 
   group("ReminderService", () {
     test("8. With the default goal the reminder is at 22:30", () {
+      expect(goalService.currentGoal.bedtime, Duration(hours: 23));
       expect(
         reminderService.suggestBedtime(),
         Duration(hours: 22, minutes: 30),
@@ -212,6 +319,120 @@ void main() {
         reminderService.suggestBedtime(),
         Duration(hours: 23, minutes: 45),
       );
+    });
+
+    test("Changing the days afterwards does not change the reminder", () {
+      final days = {1, 2};
+      final reminder = reminderService.setReminder(repeatDays: days);
+      days.add(8);
+      expect(reminder.repeatDays, {1, 2});
+    });
+  });
+
+  group("SleepTrendService", () {
+    final now = DateTime(2026, 11, 30, 12, 0);
+
+    Sleepsession night(int daysAgo, int hours, {int? quality}) {
+      final start = DateTime(2026, 11, 30 - daysAgo, 23, 0);
+      final session = Sleepsession(start, goalService.currentGoal, false);
+      session.finish(start.add(Duration(hours: hours)));
+      if (quality != null) {
+        session.rateQuality(quality);
+      }
+      return session;
+    }
+
+    test("averageFor averages duration, rating and quality", () {
+      final summary = trendService.averageFor(
+        [night(1, 8, quality: 4), night(2, 6, quality: 3), night(3, 7)],
+        TrendPeriod.week,
+        now,
+      );
+      expect(summary.count, 3);
+      expect(summary.averageDuration, Duration(hours: 7));
+      expect(summary.averageRating, 88);
+      expect(summary.averageQuality, 3.5);
+      expect(summary.isPartial, true);
+    });
+
+    test("averageFor with no sessions has a count of 0", () {
+      final summary = trendService.averageFor([], TrendPeriod.month, now);
+      expect(summary.count, 0);
+      expect(summary.averageDuration, isNull);
+      expect(summary.averageRating, isNull);
+      expect(summary.averageQuality, isNull);
+    });
+
+    test("The quality is null when no night was rated", () {
+      final summary = trendService.weeklyStats([night(1, 8)], now);
+      expect(summary.averageQuality, isNull);
+    });
+
+    test("A month includes a night that a week leaves out", () {
+      final sessions = [night(1, 8), night(20, 8)];
+      expect(
+        trendService.averageFor(sessions, TrendPeriod.month, now).count,
+        2,
+      );
+      expect(trendService.weeklyStats(sessions, now).count, 1);
+    });
+
+    test("weeklyStats is complete with 7 nights and skips future ones", () {
+      final sessions = [for (int d = 0; d <= 7; d++) night(d, 8)];
+      final summary = trendService.weeklyStats(sessions, now);
+      expect(summary.count, 7);
+      expect(summary.isPartial, false);
+    });
+
+    test("A night exactly 7 days ago is outside the week", () {
+      final summary = trendService.weeklyStats([
+        night(8, 8),
+      ], DateTime(2026, 11, 29, 23, 0));
+      expect(summary.count, 0);
+    });
+
+    test("weeklyDebt adds up this week only and is never negative", () {
+      final sessions = [night(1, 6), night(2, 9), night(3, 7), night(10, 4)];
+      expect(trendService.weeklyDebt(sessions, now), Duration(hours: 3));
+    });
+  });
+
+  group("SleepAidService", () {
+    final now = DateTime(2026, 11, 16, 22, 0);
+
+    test("bundledSounds is a fixed, non-empty list", () {
+      expect(aidService.bundledSounds, isNotEmpty);
+      expect(() => aidService.bundledSounds.clear(), throwsUnsupportedError);
+    });
+
+    test("Nothing is playing at first", () {
+      expect(aidService.playingAt(now), isNull);
+    });
+
+    test("playSound without a timer keeps playing", () {
+      final sound = aidService.bundledSounds.first;
+      aidService.playSound(sound, now);
+      expect(aidService.playingAt(now.add(Duration(hours: 8))), sound);
+    });
+
+    test("playingAt returns null once the timer is reached", () {
+      final sound = aidService.bundledSounds.first;
+      aidService.playSound(sound, now, timer: Duration(minutes: 30));
+      expect(aidService.playingAt(now.add(Duration(minutes: 29))), sound);
+      expect(aidService.playingAt(now.add(Duration(minutes: 30))), isNull);
+    });
+
+    test("A new sound replaces the old sound and its timer", () {
+      final sounds = aidService.bundledSounds;
+      aidService.playSound(sounds[0], now, timer: Duration(minutes: 30));
+      aidService.playSound(sounds[1], now);
+      expect(aidService.playingAt(now.add(Duration(hours: 1))), sounds[1]);
+    });
+
+    test("stop clears the sound", () {
+      aidService.playSound(aidService.bundledSounds.first, now);
+      aidService.stop();
+      expect(aidService.playingAt(now), isNull);
     });
   });
 }
