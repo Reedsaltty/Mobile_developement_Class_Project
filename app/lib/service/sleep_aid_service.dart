@@ -2,10 +2,10 @@ import '../model/SleepSound.dart';
 
 class SleepAidService {
   static const List<SleepSound> _bundledSounds = [
-    SleepSound('rain', 'Rain'),
-    SleepSound('ocean', 'Ocean waves'),
-    SleepSound('forest', 'Forest'),
-    SleepSound('white_noise', 'White noise'),
+    SleepSound('rain', 'Rain', 'assets/sounds/rain.mp3'),
+    SleepSound('ocean', 'Ocean waves', 'assets/sounds/ocean.mp3'),
+    SleepSound('forest', 'Forest', 'assets/sounds/forest.mp3'),
+    SleepSound('white_noise', 'White noise', 'assets/sounds/white_noise.mp3'),
   ];
 
   SleepSound? _sound;
