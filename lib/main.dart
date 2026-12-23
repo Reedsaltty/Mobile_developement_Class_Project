@@ -8,7 +8,6 @@ import 'ui/app_shell.dart';
 import 'ui/theme/app_theme.dart';
 
 void main() {
-  // Created once, so all screens share the same data
   final goalService = SleepGoalService();
   final reminderService = ReminderService(goalService);
   final sessionService = SleepSessionService(goalService, SleepTrendService());
