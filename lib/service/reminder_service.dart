@@ -2,6 +2,8 @@ import '../model/Reminder.dart';
 import 'sleep_goal_service.dart';
 
 class ReminderService {
+  static const int maxMinutesBefore = 240; // 4 hours
+
   final SleepGoalService _goals;
   Reminder? _reminder;
 
@@ -12,6 +14,21 @@ class ReminderService {
   Duration suggestBedtime() {
     final minutes = _goals.currentGoal.bedtime.inMinutes - 30;
     return Duration(minutes: minutes % 1440); // 00:15 - 30 min = 23:45
+  }
+
+  // 22:30 with bedtime 23:00: 30 minutes
+  int minutesToBedtime(Duration time) {
+    final minutes = _goals.currentGoal.bedtime.inMinutes - time.inMinutes;
+    return minutes % 1440;
+  }
+
+  // How long before bedtime the saved reminder is
+  int get minutesBefore {
+    final reminder = _reminder;
+    if (reminder == null) {
+      return 30; // same as suggestBedtime
+    }
+    return minutesToBedtime(reminder.time);
   }
 
   Reminder setReminder({
@@ -25,11 +42,11 @@ class ReminderService {
       }
     }
     // ?? means: use time if it is not null, otherwise the suggestion
-    final reminder = Reminder(
-      time ?? suggestBedtime(),
-      Set.of(repeatDays),
-      enabled,
-    );
+    final reminderTime = time ?? suggestBedtime();
+    if (minutesToBedtime(reminderTime) > maxMinutesBefore) {
+      throw Exception('Reminder must be 0 to 4 hours before bedtime');
+    }
+    final reminder = Reminder(reminderTime, Set.of(repeatDays), enabled);
     _reminder = reminder;
     return reminder;
   }
