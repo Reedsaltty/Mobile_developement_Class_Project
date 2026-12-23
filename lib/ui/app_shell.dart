@@ -34,7 +34,8 @@ class _AppShellState extends State<AppShell> {
   // Only calculates and keeps no data, so it does not need to be shared
   final SleepTrendService trendService = SleepTrendService();
   int _tab = 0;
-  DateTime now = DateTime.now();
+  // Only the widgets that show a clock listen to this
+  final ValueNotifier<DateTime> now = ValueNotifier(DateTime.now());
   Timer? timer;
 
   @override
@@ -42,21 +43,23 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     // Runs every second, so the clocks on the screen move
     timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() {
-        now = DateTime.now();
-      });
+      if (_tab == 0 || widget.sessionService.currentSession != null) {
+        now.value = DateTime.now();
+      }
     });
   }
 
   @override
   void dispose() {
     timer?.cancel();
+    now.dispose();
     super.dispose();
   }
 
   void onTabPressed(int index) {
     setState(() {
       _tab = index;
+      now.value = DateTime.now(); // it may have stopped on another tab
     });
   }
 
@@ -68,16 +71,19 @@ class _AppShellState extends State<AppShell> {
       body: IndexedStack(
         index: _tab,
         children: [
-          HomeScreen(
-            goalService: widget.goalService,
-            sessionService: widget.sessionService,
-            now: now,
+          ValueListenableBuilder(
+            valueListenable: now,
+            builder: (context, now, child) => HomeScreen(
+              goalService: widget.goalService,
+              sessionService: widget.sessionService,
+              now: now,
+            ),
           ),
           ReportScreen(
             goalService: widget.goalService,
             sessionService: widget.sessionService,
             trendService: trendService,
-            now: now,
+            now: now.value, // only its date is shown
             onTrackPressed: () => onTabPressed(0),
           ),
           const SoundLibraryScreen(),
@@ -91,9 +97,12 @@ class _AppShellState extends State<AppShell> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (session != null && _tab != 0)
-            SessionStatusBar(
-              time: timerText(now.difference(session.startTime)),
-              onTap: () => onTabPressed(0),
+            ValueListenableBuilder(
+              valueListenable: now,
+              builder: (context, now, child) => SessionStatusBar(
+                time: timerText(now.difference(session.startTime)),
+                onTap: () => onTabPressed(0),
+              ),
             ),
           NavigationBar(
             backgroundColor: AppColors.surface,

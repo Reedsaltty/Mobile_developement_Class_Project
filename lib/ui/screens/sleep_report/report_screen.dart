@@ -35,6 +35,25 @@ class ReportScreen extends StatefulWidget {
 class _ReportScreenState extends State<ReportScreen> {
   ReportTab tab = ReportTab.day;
   int page = 0; // 0: the newest night, week or month. 1: the one before
+  int savedSessions = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    savedSessions = widget.sessionService.history.length;
+  }
+
+  @override
+  void didUpdateWidget(ReportScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Pages count back from the newest session, so a new one moves them all.
+    // Show the new night instead of a different old one
+    final int count = widget.sessionService.history.length;
+    if (count != savedSessions) {
+      savedSessions = count;
+      page = 0;
+    }
+  }
 
   void onTabPressed(ReportTab newTab) {
     setState(() {
@@ -111,6 +130,7 @@ class _ReportScreenState extends State<ReportScreen> {
           : DayReport(
               session: session,
               report: widget.sessionService.buildReport(session),
+              night: widget.sessionService.nightFor(session),
             );
     } else {
       final history = widget.sessionService.history;
@@ -127,12 +147,13 @@ class _ReportScreenState extends State<ReportScreen> {
           : TrendReport(
               period: period,
               firstNight: firstNight,
-              sessions: sessions,
+              nights: widget.trendService.nightsOf(sessions),
               summary: widget.trendService.averageUntil(
                 history,
                 period,
                 lastNight,
               ),
+              debt: widget.trendService.debtUntil(history, period, lastNight),
               goal: widget.goalService.currentGoal,
               onNightPressed: onNightPressed,
             );

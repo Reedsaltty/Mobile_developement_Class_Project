@@ -2,6 +2,7 @@ import '../model/SleepSession.dart';
 import '../model/TrendSummary.dart';
 import '../model/phase_segment.dart';
 import '../model/sleep_metrics.dart';
+import '../model/sleep_night.dart';
 
 class SleepTrendService {
   TrendSummary averageFor(
@@ -10,18 +11,22 @@ class SleepTrendService {
     DateTime now,
   ) {
     final kept = _within(sessions, period, now);
-    final isPartial = _countNights(kept) < period.days;
+    final nights = nightsOf(kept);
+    final isPartial = nights.length < period.days;
     if (kept.isEmpty) {
       return TrendSummary(0, null, null, null, isPartial);
     }
 
     Duration totalDuration = Duration.zero;
     int totalRating = 0;
+    for (final night in nights) {
+      totalDuration += night.duration;
+      totalRating += night.rating();
+    }
+
     int totalQuality = 0;
     int ratedCount = 0;
     for (final s in kept) {
-      totalDuration += s.duration;
-      totalRating += s.rating();
       final quality = s.perceivedQuality;
       if (quality != null) {
         totalQuality += quality;
@@ -31,8 +36,8 @@ class SleepTrendService {
 
     return TrendSummary(
       kept.length,
-      totalDuration ~/ kept.length,
-      (totalRating / kept.length).round(),
+      totalDuration ~/ nights.length,
+      (totalRating / nights.length).round(),
       ratedCount == 0 ? null : totalQuality / ratedCount,
       isPartial,
       _averageScore(kept),
@@ -45,6 +50,18 @@ class SleepTrendService {
   static DateTime nightOf(DateTime start) {
     final day = start.hour < 12 ? start.day - 1 : start.day;
     return DateTime(start.year, start.month, day);
+  }
+
+  /// Groups the sessions by night. Sessions of the same night are added up.
+  List<SleepNight> nightsOf(List<Sleepsession> sessions) {
+    final byDate = <DateTime, List<Sleepsession>>{};
+    for (final s in sessions) {
+      byDate.putIfAbsent(nightOf(s.startTime), () => []).add(s);
+    }
+    return [
+      for (final MapEntry(key: date, value: sessions) in byDate.entries)
+        SleepNight(date, sessions),
+    ];
   }
 
   /// The sessions of the nights in the period, where [lastNight] is the last.
@@ -61,13 +78,23 @@ class SleepTrendService {
     DateTime lastNight,
   ) => averageFor(sessions, period, _endOfNight(lastNight));
 
+  /// The sleep debt of the nights of the period ending on [lastNight].
+  Duration debtUntil(
+    List<Sleepsession> sessions,
+    TrendPeriod period,
+    DateTime lastNight,
+  ) => _debtOf(sessionsUntil(sessions, period, lastNight));
+
   TrendSummary weeklyStats(List<Sleepsession> sessions, DateTime now) =>
       averageFor(sessions, TrendPeriod.week, now);
 
-  Duration weeklyDebt(List<Sleepsession> sessions, DateTime now) {
+  Duration weeklyDebt(List<Sleepsession> sessions, DateTime now) =>
+      _debtOf(_within(sessions, TrendPeriod.week, now));
+
+  Duration _debtOf(List<Sleepsession> sessions) {
     Duration debt = Duration.zero;
-    for (final s in _within(sessions, TrendPeriod.week, now)) {
-      debt += s.nightDebt();
+    for (final night in nightsOf(sessions)) {
+      debt += night.debt();
     }
     return debt;
   }
@@ -113,16 +140,6 @@ class SleepTrendService {
       averages[phase] = total / metrics.length;
     }
     return averages;
-  }
-
-  // Sessions starting on the same date count as one night
-  int _countNights(List<Sleepsession> sessions) {
-    return sessions
-        .map(
-          (s) => DateTime(s.startTime.year, s.startTime.month, s.startTime.day),
-        )
-        .toSet()
-        .length;
   }
 
   List<Sleepsession> _within(

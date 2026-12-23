@@ -170,6 +170,67 @@ void main() {
     });
   });
 
+  testWidgets('Naps and morning sleep show no bedtime gap', (tester) async {
+    addNight(DateTime(2026, 12, 22, 14), const Duration(hours: 1));
+    addNight(DateTime(2026, 12, 24, 7, 30), const Duration(hours: 1));
+    await openReport(tester);
+    for (int i = 0; i < 2; i++) {
+      expect(find.text('Sleep debt'), findsOneWidget);
+      expect(find.text('Bedtime'), findsNothing);
+      expect(find.text('Wake up'), findsNothing);
+      await tester.tap(find.byTooltip('Earlier'));
+      await tester.pump();
+    }
+  });
+
+  testWidgets('A split night is one night in the day and the week', (
+    tester,
+  ) async {
+    addNight(DateTime(2026, 12, 21, 23), const Duration(hours: 1));
+    addNight(DateTime(2026, 12, 23, 22), const Duration(hours: 4));
+    addNight(DateTime(2026, 12, 24, 3), const Duration(hours: 4));
+    await openReport(tester);
+    expect(find.text('8h 00m in 2 sessions'), findsOneWidget);
+    expect(find.text('None'), findsOneWidget); // sleep debt
+
+    await tester.tap(find.text('Week'));
+    await tester.pump();
+    expect(find.text('4h 30m'), findsOneWidget); // average
+    expect(find.text('7h 00m'), findsOneWidget); // total debt
+    expect(find.text('8h 00m'), findsOneWidget); // the row of the split night
+    expect(find.text('Partial data: 2 of 7 nights.'), findsOneWidget);
+  });
+
+  testWidgets('A nap does not push the goal hours off the week chart', (
+    tester,
+  ) async {
+    addNight(DateTime(2026, 12, 21, 14), const Duration(hours: 1));
+    addNight(DateTime(2026, 12, 23, 23), const Duration(hours: 8));
+    await openReport(tester);
+    await tester.tap(find.text('Week'));
+    await tester.pump();
+    // The chart is between the weekday and the length of each row
+    final left = tester.getTopRight(find.text('Mon')).dx;
+    final right = tester.getTopLeft(find.text('8h 00m').last).dx;
+    expect(tester.getCenter(find.text('23:00')).dx, greaterThan(left));
+    expect(tester.getCenter(find.text('07:00')).dx, lessThan(right));
+  });
+
+  testWidgets('A new session brings the report back to the newest night', (
+    tester,
+  ) async {
+    addNight(DateTime(2026, 12, 21, 23), const Duration(hours: 6));
+    addNight(DateTime(2026, 12, 22, 23), const Duration(hours: 7));
+    await openReport(tester);
+    await tester.tap(find.byTooltip('Earlier'));
+    await tester.pump();
+    expect(find.text('Monday 21 Dec'), findsOneWidget);
+
+    addNight(DateTime(2026, 12, 23, 23), const Duration(hours: 8));
+    await openReport(tester); // the shell gives it a new widget
+    expect(find.text('Last night, 23 Dec'), findsOneWidget);
+  });
+
   testWidgets('The Report tab opens, and Track tonight goes back to Sleep', (
     tester,
   ) async {

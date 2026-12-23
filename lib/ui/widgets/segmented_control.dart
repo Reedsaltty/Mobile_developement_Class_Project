@@ -21,23 +21,27 @@ class SegmentedControl extends StatelessWidget {
       children: [
         for (int number = 1; number <= options.length; number++)
           Expanded(
-            child: GestureDetector(
-              onTap: () => onPressed(number),
-              child: Container(
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected.contains(number)
-                      ? AppColors.accent
-                      : AppColors.raised,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  options[number - 1],
-                  style: TextStyle(
+            child: Semantics(
+              button: true,
+              selected: selected.contains(number),
+              child: GestureDetector(
+                onTap: () => onPressed(number),
+                child: Container(
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
                     color: selected.contains(number)
-                        ? AppColors.onAccent
-                        : AppColors.text,
+                        ? AppColors.accent
+                        : AppColors.raised,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    options[number - 1],
+                    style: TextStyle(
+                      color: selected.contains(number)
+                          ? AppColors.onAccent
+                          : AppColors.text,
+                    ),
                   ),
                 ),
               ),

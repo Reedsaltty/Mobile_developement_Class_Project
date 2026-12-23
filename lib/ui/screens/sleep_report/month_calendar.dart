@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../model/SleepSession.dart';
-import '../../../service/sleep_trend_service.dart';
+import '../../../model/sleep_night.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import 'phase_section.dart';
@@ -19,13 +19,13 @@ enum GoalLevel {
 
   const GoalLevel(this.label, this.color, this.textColor);
 
-  static GoalLevel of(Sleepsession session) {
-    final Duration goal = session.goal.targetGoal;
-    if (session.duration >= goal) {
+  static GoalLevel of(SleepNight night) {
+    final Duration goal = night.goal.targetGoal;
+    if (night.duration >= goal) {
       return reached;
-    } else if (session.duration >= goal * 0.9) {
+    } else if (night.duration >= goal * 0.9) {
       return from90;
-    } else if (session.duration >= goal * 0.8) {
+    } else if (night.duration >= goal * 0.8) {
       return from80;
     }
     return under80;
@@ -35,7 +35,7 @@ enum GoalLevel {
 class MonthCalendar extends StatelessWidget {
   final DateTime firstNight;
   final int days;
-  final Map<DateTime, Sleepsession> nights; // never empty
+  final Map<DateTime, SleepNight> nights; // never empty
   final ValueChanged<Sleepsession> onNightPressed;
 
   const MonthCalendar({
@@ -114,11 +114,11 @@ class MonthCalendar extends StatelessWidget {
     );
   }
 
-  Widget _buildDay(DateTime night) {
-    final Sleepsession? session = nights[night];
-    if (session == null) {
+  Widget _buildDay(DateTime date) {
+    final SleepNight? night = nights[date];
+    if (night == null) {
       return Semantics(
-        label: '${longDayText(night)}, no data',
+        label: '${longDayText(date)}, no data',
         excludeSemantics: true,
         child: Container(
           alignment: Alignment.center,
@@ -127,28 +127,28 @@ class MonthCalendar extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            '${night.day}',
+            '${date.day}',
             style: const TextStyle(color: AppColors.muted),
           ),
         ),
       );
     }
 
-    final level = GoalLevel.of(session);
+    final level = GoalLevel.of(night);
     return Semantics(
       button: true,
-      label: '${longDayText(night)}, ${shortLengthText(session.duration)}',
+      label: '${longDayText(date)}, ${shortLengthText(night.duration)}',
       excludeSemantics: true,
-      onTap: () => onNightPressed(session),
+      onTap: () => onNightPressed(night.longestSession),
       child: Material(
         color: level.color,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => onNightPressed(session),
+          onTap: () => onNightPressed(night.longestSession),
           child: Center(
             child: Text(
-              '${night.day}',
+              '${date.day}',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: level.textColor,
@@ -160,8 +160,8 @@ class MonthCalendar extends StatelessWidget {
     );
   }
 
-  Widget _buildEnd(String label, Sleepsession session) {
-    final night = SleepTrendService.nightOf(session.startTime);
+  Widget _buildEnd(String label, SleepNight night) {
+    final date = night.date;
     const small = TextStyle(fontSize: 13, color: AppColors.muted);
 
     return Expanded(
@@ -170,7 +170,7 @@ class MonthCalendar extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => onNightPressed(session),
+          onTap: () => onNightPressed(night.longestSession),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Column(
@@ -178,14 +178,14 @@ class MonthCalendar extends StatelessWidget {
               children: [
                 Text(label, style: small),
                 Text(
-                  shortLengthText(session.duration),
+                  shortLengthText(night.duration),
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
-                  '${weekdayText(night).substring(0, 3)} ${dayText(night)}',
+                  '${weekdayText(date).substring(0, 3)} ${dayText(date)}',
                   style: small,
                 ),
               ],

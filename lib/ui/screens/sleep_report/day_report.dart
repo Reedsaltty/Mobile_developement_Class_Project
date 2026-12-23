@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../model/SleepReport.dart';
 import '../../../model/SleepSession.dart';
 import '../../../model/sleep_metrics.dart';
+import '../../../model/sleep_night.dart';
 import '../../utils/format.dart';
 import '../../widgets/message_banner.dart';
 import '../../widgets/title_card.dart';
@@ -14,8 +15,14 @@ import 'stat_list.dart';
 class DayReport extends StatelessWidget {
   final Sleepsession session;
   final Sleepreport report;
+  final SleepNight night; // the session and others of the same night
 
-  const DayReport({super.key, required this.session, required this.report});
+  const DayReport({
+    super.key,
+    required this.session,
+    required this.report,
+    required this.night,
+  });
 
   // 3 awakenings, 1 from noise: "3 (1 from noise)"
   String awakeningsText(SleepMetrics metrics) {
@@ -75,11 +82,17 @@ class DayReport extends StatelessWidget {
                 if (session.recordSound)
                   'Snoring': '${metrics.snoringShare.round()}% of sleep',
               },
+              if (night.sessions.length > 1)
+                'Whole night':
+                    '${shortLengthText(night.duration)} '
+                    'in ${night.sessions.length} sessions',
               'Sleep debt': report.nightDebt == Duration.zero
                   ? 'None'
                   : shortLengthText(report.nightDebt),
-              'Bedtime': gapText(report.bedtimeGap),
-              'Wake up': gapText(report.wakeupGap),
+              if (session.touchesGoalHours) ...{
+                'Bedtime': gapText(report.bedtimeGap),
+                'Wake up': gapText(report.wakeupGap),
+              },
               'Your rating': quality == null ? 'Not rated' : '$quality of 5',
             },
           ),

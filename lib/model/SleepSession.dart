@@ -38,6 +38,11 @@ class Sleepsession {
   }
 
   DateTime get plannedBedTime => plannedWakeTime.subtract(_goal.targetGoal);
+
+  /// False for a nap or a morning sleep, which has no useful bedtime gap.
+  bool get touchesGoalHours =>
+      _start.isBefore(plannedWakeTime) && endTime.isAfter(plannedBedTime);
+
   List<Soundevent> get events => List.unmodifiable(_events);
   List<PhaseSegment> get segments => List.unmodifiable(_segments);
   SleepMetrics? get metrics => _metrics;

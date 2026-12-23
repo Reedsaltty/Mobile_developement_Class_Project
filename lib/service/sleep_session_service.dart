@@ -2,6 +2,8 @@ import '../model/SleepReport.dart';
 import '../model/SleepSession.dart';
 import '../model/SoundEvent.dart';
 import '../model/SoundSummary.dart';
+import '../model/TrendSummary.dart';
+import '../model/sleep_night.dart';
 import 'sleep_goal_service.dart';
 import 'sleep_trend_service.dart';
 
@@ -56,6 +58,18 @@ class SleepSessionService {
     session.rateQuality(quality); // the 1-5 check is in the model
   }
 
+  /// The whole night of a session, with the other sessions of that night.
+  SleepNight nightFor(Sleepsession session) {
+    final date = SleepTrendService.nightOf(session.startTime);
+    final sessions = _history
+        .where((s) => SleepTrendService.nightOf(s.startTime) == date)
+        .toList();
+    if (!sessions.contains(session)) {
+      sessions.add(session);
+    }
+    return SleepNight(date, sessions);
+  }
+
   Sleepreport buildReport(Sleepsession session) {
     final summary = session.recordSound
         ? Soundsummary.fromEvents(session.events)
@@ -65,7 +79,7 @@ class SleepSessionService {
       session.rating(),
       session.bedtimeGap(),
       session.waketimeGap(),
-      session.nightDebt(),
+      nightFor(session).debt(),
       session.perceivedQuality,
       summary,
       _tip(session, summary),
@@ -74,15 +88,18 @@ class SleepSessionService {
 
   // Returns the first rule that matches, or null
   String? _tip(Sleepsession session, Soundsummary? summary) {
-    final nights = _history
-        .where((s) => !s.startTime.isAfter(session.startTime))
+    final date = SleepTrendService.nightOf(session.startTime);
+    final nights = _trends
+        .nightsOf(_history)
+        .where((night) => !night.date.isAfter(date))
         .toList();
 
     // 1. Late by more than 30 minutes on the last 3 saved nights
     if (nights.length >= 3) {
       final lastThree = nights.sublist(nights.length - 3);
       final allLate = lastThree.every(
-        (s) => s.bedtimeGap() > const Duration(minutes: 30),
+        (night) =>
+            night.sessions.first.bedtimeGap() > const Duration(minutes: 30),
       );
       if (allLate) {
         return 'You went to bed over 30 minutes late 3 nights in a row. Start winding down earlier.';
@@ -90,7 +107,7 @@ class SleepSessionService {
     }
 
     // 2. More than 5 hours of debt in the last 7 days
-    final weeklyDebt = _trends.weeklyDebt(nights, session.startTime);
+    final weeklyDebt = _trends.debtUntil(_history, TrendPeriod.week, date);
     if (weeklyDebt > const Duration(hours: 5)) {
       return 'You are over 5 hours short on sleep this week. Try an earlier night.';
     }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../model/SleepGoal.dart';
 import '../../../model/SleepSession.dart';
+import '../../../model/sleep_night.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import 'phase_section.dart';
@@ -12,7 +13,7 @@ import 'phase_section.dart';
 // Times are in minutes from midnight: 23:00 is -60 and 07:00 is 420
 class WeekChart extends StatelessWidget {
   final DateTime firstNight;
-  final Map<DateTime, Sleepsession> nights;
+  final Map<DateTime, SleepNight> nights;
   final SleepGoal goal;
   final ValueChanged<Sleepsession> onNightPressed;
 
@@ -39,13 +40,21 @@ class WeekChart extends StatelessWidget {
   Widget build(BuildContext context) {
     int earliest = goalStart;
     int latest = goalEnd;
-    for (final MapEntry(key: night, value: session) in nights.entries) {
-      earliest = min(earliest, minutesOf(night, session.startTime));
-      latest = max(latest, minutesOf(night, session.endTime));
+    for (final night in nights.values) {
+      for (final session in night.sessions) {
+        final int start = minutesOf(night.date, session.startTime);
+        final int end = minutesOf(night.date, session.endTime);
+        // A nap outside the goal hours must not stretch the clock
+        if (start < goalEnd && end > goalStart) {
+          earliest = min(earliest, start);
+          latest = max(latest, end);
+        }
+      }
     }
-    // Start on a half hour and show 16 hours at most
+    // Start on a half hour and show about 16 hours at most, but always the
+    // whole goal
     final int from = ((earliest - 20) / 30).floor() * 30;
-    final int to = min(from + 960, latest + 20);
+    final int to = max(goalEnd + 20, min(from + 960, latest + 20));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,8 +113,8 @@ class WeekChart extends StatelessWidget {
     );
   }
 
-  Widget _buildNight(DateTime night, int from, int to) {
-    final Sleepsession? session = nights[night];
+  Widget _buildNight(DateTime date, int from, int to) {
+    final SleepNight? night = nights[date];
     final row = SizedBox(
       height: 46,
       child: Row(
@@ -113,7 +122,7 @@ class WeekChart extends StatelessWidget {
           SizedBox(
             width: dayWidth,
             child: Text(
-              weekdayText(night).substring(0, 3),
+              weekdayText(date).substring(0, 3),
               style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
           ),
@@ -140,17 +149,17 @@ class WeekChart extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (session != null)
+                    for (final session in night?.sessions ?? <Sleepsession>[])
                       Positioned(
-                        left: x(minutesOf(night, session.startTime)),
+                        left: x(minutesOf(date, session.startTime)),
                         width:
-                            x(minutesOf(night, session.endTime)) -
-                            x(minutesOf(night, session.startTime)),
+                            x(minutesOf(date, session.endTime)) -
+                            x(minutesOf(date, session.startTime)),
                         top: 11,
                         height: 24,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: isNearGoal(session)
+                            color: isNearGoal(night!)
                                 ? AppColors.accent
                                 : AppColors.lavender,
                             borderRadius: BorderRadius.circular(12),
@@ -165,9 +174,9 @@ class WeekChart extends StatelessWidget {
           SizedBox(
             width: lengthWidth,
             child: Text(
-              session == null ? 'No data' : shortLengthText(session.duration),
+              night == null ? 'No data' : shortLengthText(night.duration),
               textAlign: TextAlign.right,
-              style: session == null
+              style: night == null
                   ? const TextStyle(fontSize: 13, color: AppColors.muted)
                   : const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
@@ -176,22 +185,22 @@ class WeekChart extends StatelessWidget {
       ),
     );
 
-    if (session == null) {
+    if (night == null) {
       return row;
     }
     return Semantics(
       button: true,
-      label: '${longDayText(night)}, ${shortLengthText(session.duration)}',
+      label: '${longDayText(date)}, ${shortLengthText(night.duration)}',
       excludeSemantics: true,
-      onTap: () => onNightPressed(session),
+      onTap: () => onNightPressed(night.longestSession),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque, // the empty space works too
-        onTap: () => onNightPressed(session),
+        onTap: () => onNightPressed(night.longestSession),
         child: row,
       ),
     );
   }
 
-  bool isNearGoal(Sleepsession session) =>
-      session.duration >= session.goal.targetGoal * 0.9;
+  bool isNearGoal(SleepNight night) =>
+      night.duration >= night.goal.targetGoal * 0.9;
 }
