@@ -36,11 +36,11 @@ class _BedtimeReminderScreenState extends State<BedtimeReminderScreen> {
   void initState() {
     super.initState();
     final Reminder? reminder = widget.reminder;
+    minutesBefore = widget.minutesBefore; // the suggestion if none is saved
 
     // Start with the saved reminder
     if (reminder != null) {
       isEnabled = reminder.enabled;
-      minutesBefore = widget.minutesBefore;
       repeatDays = Set.of(reminder.repeatDays); // a copy we can change
     }
   }

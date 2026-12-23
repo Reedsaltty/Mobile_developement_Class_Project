@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import '../service/reminder_service.dart';
 import '../service/sleep_goal_service.dart';
 import '../service/sleep_session_service.dart';
+import '../service/sleep_trend_service.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/settings/settings_screen.dart';
+import 'screens/sleep_report/report_screen.dart';
 import 'screens/sound_library/sound_library_screen.dart';
 import 'theme/app_theme.dart';
 import 'utils/format.dart';
@@ -29,8 +31,11 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  // Only calculates and keeps no data, so it does not need to be shared
+  final SleepTrendService trendService = SleepTrendService();
   int _tab = 0;
-  DateTime now = DateTime.now();
+  // Only the widgets that show a clock listen to this
+  final ValueNotifier<DateTime> now = ValueNotifier(DateTime.now());
   Timer? timer;
 
   @override
@@ -38,21 +43,23 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     // Runs every second, so the clocks on the screen move
     timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() {
-        now = DateTime.now();
-      });
+      if (_tab == 0 || widget.sessionService.currentSession != null) {
+        now.value = DateTime.now();
+      }
     });
   }
 
   @override
   void dispose() {
     timer?.cancel();
+    now.dispose();
     super.dispose();
   }
 
   void onTabPressed(int index) {
     setState(() {
       _tab = index;
+      now.value = DateTime.now(); // it may have stopped on another tab
     });
   }
 
@@ -64,12 +71,21 @@ class _AppShellState extends State<AppShell> {
       body: IndexedStack(
         index: _tab,
         children: [
-          HomeScreen(
+          ValueListenableBuilder(
+            valueListenable: now,
+            builder: (context, now, child) => HomeScreen(
+              goalService: widget.goalService,
+              sessionService: widget.sessionService,
+              now: now,
+            ),
+          ),
+          ReportScreen(
             goalService: widget.goalService,
             sessionService: widget.sessionService,
-            now: now,
+            trendService: trendService,
+            now: now.value, // only its date is shown
+            onTrackPressed: () => onTabPressed(0),
           ),
-          const Center(child: Text('Report')),
           const SoundLibraryScreen(),
           SettingsScreen(
             goalService: widget.goalService,
@@ -81,9 +97,12 @@ class _AppShellState extends State<AppShell> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (session != null && _tab != 0)
-            SessionStatusBar(
-              time: timerText(now.difference(session.startTime)),
-              onTap: () => onTabPressed(0),
+            ValueListenableBuilder(
+              valueListenable: now,
+              builder: (context, now, child) => SessionStatusBar(
+                time: timerText(now.difference(session.startTime)),
+                onTap: () => onTabPressed(0),
+              ),
             ),
           NavigationBar(
             backgroundColor: AppColors.surface,

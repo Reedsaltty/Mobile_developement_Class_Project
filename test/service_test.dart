@@ -230,6 +230,25 @@ void main() {
       );
     });
 
+    test("A split night has the debt of the whole night and no debt tip", () {
+      night(DateTime(2026, 11, 16, 22, 0), Duration(hours: 4));
+      night(DateTime(2026, 11, 17, 3, 0), Duration(hours: 3));
+      for (final session in sessionService.history) {
+        final report = sessionService.buildReport(session);
+        expect(report.nightDebt, Duration(hours: 1));
+        expect(report.tip, isNull);
+      }
+    });
+
+    test("One late night in three parts is not 3 nights in a row", () {
+      night(DateTime(2026, 11, 16, 23, 45), Duration(hours: 2));
+      night(DateTime(2026, 11, 17, 2, 0), Duration(hours: 2));
+      expect(
+        night(DateTime(2026, 11, 17, 4, 30), Duration(hours: 4)).tip,
+        isNull,
+      );
+    });
+
     test("Rebuilding an old report ignores later nights", () {
       night(DateTime(2026, 11, 16, 23, 0), Duration(hours: 8));
       final first = sessionService.history.first;
@@ -321,6 +340,23 @@ void main() {
       );
     });
 
+    test("A reminder can be 0 to 240 minutes before bedtime", () {
+      reminderService.setReminder(time: Duration(hours: 23));
+      expect(reminderService.minutesBefore, 0);
+      reminderService.setReminder(time: Duration(hours: 19));
+      expect(reminderService.minutesBefore, 240);
+    });
+
+    test("241 minutes before bedtime is rejected and changes nothing", () {
+      reminderService.setReminder();
+      expect(
+        () =>
+            reminderService.setReminder(time: Duration(hours: 18, minutes: 59)),
+        throwsException,
+      );
+      expect(reminderService.minutesBefore, 30);
+    });
+
     test("Changing the days afterwards does not change the reminder", () {
       final days = {1, 2};
       final reminder = reminderService.setReminder(repeatDays: days);
@@ -406,6 +442,19 @@ void main() {
       final summary = trendService.weeklyStats(sessions, now);
       expect(summary.count, 7);
       expect(summary.isPartial, true);
+    });
+
+    test("Two sessions of one night are added up", () {
+      final sessions = [
+        sessionAt(DateTime(2026, 11, 27, 22, 0), 4),
+        sessionAt(DateTime(2026, 11, 28, 3, 0), 4), // still the 27th
+        sessionAt(DateTime(2026, 11, 28, 23, 0), 1),
+      ];
+      final summary = trendService.weeklyStats(sessions, now);
+      expect(summary.count, 3);
+      expect(summary.averageDuration, Duration(hours: 4, minutes: 30));
+      expect(summary.averageRating, 57); // 100 and 13
+      expect(trendService.weeklyDebt(sessions, now), Duration(hours: 7));
     });
 
     test("weeklyDebt adds up this week only and is never negative", () {

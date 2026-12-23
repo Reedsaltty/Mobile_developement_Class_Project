@@ -11,6 +11,18 @@ class AppColors {
   static const Color accent = Color(0xFFD6AE98); // primary
   static const Color lavender = Color(0xFF9C86B6); // secondary
   static const Color onAccent = Color(0xFF1D1826); // text on both
+
+  // Sleep phases in the report
+  static const Color phaseAwake = text;
+  static const Color phaseRem = accent;
+  static const Color phaseLight = lavender;
+  static const Color phaseDeep = Color(0xFF6474A8);
+
+  // Month calendar: warmer means closer to the goal
+  static const Color goalUnder80 = Color(0xFF393250);
+  static const Color goalFrom80 = Color(0xFF5D4F73);
+  static const Color goalFrom90 = Color(0xFFA88D9C);
+  static const Color goalReached = accent;
 }
 
 final ThemeData appTheme = ThemeData(
