@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import '../service/reminder_service.dart';
 import '../service/sleep_goal_service.dart';
 import '../service/sleep_session_service.dart';
+import '../service/sleep_trend_service.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/settings/settings_screen.dart';
+import 'screens/sleep_report/report_screen.dart';
 import 'screens/sound_library/sound_library_screen.dart';
 import 'theme/app_theme.dart';
 import 'utils/format.dart';
@@ -29,6 +31,8 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  // Only calculates and keeps no data, so it does not need to be shared
+  final SleepTrendService trendService = SleepTrendService();
   int _tab = 0;
   DateTime now = DateTime.now();
   Timer? timer;
@@ -69,7 +73,13 @@ class _AppShellState extends State<AppShell> {
             sessionService: widget.sessionService,
             now: now,
           ),
-          const Center(child: Text('Report')),
+          ReportScreen(
+            goalService: widget.goalService,
+            sessionService: widget.sessionService,
+            trendService: trendService,
+            now: now,
+            onTrackPressed: () => onTabPressed(0),
+          ),
           const SoundLibraryScreen(),
           SettingsScreen(
             goalService: widget.goalService,
