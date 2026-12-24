@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../model/SoundSummary.dart';
-import '../../theme/app_theme.dart';
-import '../../utils/format.dart';
+import '../../model/SoundSummary.dart';
+import '../theme/app_theme.dart';
+import '../utils/format.dart';
 
 class SoundSection extends StatelessWidget {
   final Soundsummary summary;

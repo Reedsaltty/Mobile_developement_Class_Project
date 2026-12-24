@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../model/phase_segment.dart';
-import '../../../model/sleep_metrics.dart';
-import '../../theme/app_theme.dart';
-import '../../utils/format.dart';
+import '../../model/phase_segment.dart';
+import '../../model/sleep_metrics.dart';
+import '../theme/app_theme.dart';
+import '../utils/format.dart';
 
 String phaseName(SleepPhase phase) {
   switch (phase) {

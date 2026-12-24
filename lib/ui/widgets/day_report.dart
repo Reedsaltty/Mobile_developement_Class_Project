@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../../model/SleepReport.dart';
-import '../../../model/SleepSession.dart';
-import '../../../model/sleep_metrics.dart';
-import '../../../model/sleep_night.dart';
-import '../../utils/format.dart';
-import '../../widgets/message_banner.dart';
-import '../../widgets/title_card.dart';
+import '../../model/SleepReport.dart';
+import '../../model/SleepSession.dart';
+import '../../model/sleep_metrics.dart';
+import '../../model/sleep_night.dart';
+import '../utils/format.dart';
+import 'message_banner.dart';
 import 'phase_section.dart';
 import 'report_header.dart';
 import 'sound_section.dart';
 import 'stat_list.dart';
+import 'title_card.dart';
 
 class DayReport extends StatelessWidget {
   final Sleepsession session;
