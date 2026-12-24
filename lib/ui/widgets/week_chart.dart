@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../model/SleepGoal.dart';
-import '../../../model/SleepSession.dart';
-import '../../../model/sleep_night.dart';
-import '../../theme/app_theme.dart';
-import '../../utils/format.dart';
+import '../../model/SleepGoal.dart';
+import '../../model/SleepSession.dart';
+import '../../model/sleep_night.dart';
+import '../theme/app_theme.dart';
+import '../utils/format.dart';
 import 'phase_section.dart';
 
 // One row for each night on the same clock, with the goal hours behind.

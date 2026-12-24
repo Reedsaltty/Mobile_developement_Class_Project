@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_theme.dart';
+import '../theme/app_theme.dart';
 
 // The big sleep length, with the score next to it
 class ReportHeader extends StatelessWidget {

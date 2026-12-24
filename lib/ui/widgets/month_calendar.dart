@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../model/SleepSession.dart';
-import '../../../model/sleep_night.dart';
-import '../../theme/app_theme.dart';
-import '../../utils/format.dart';
+import '../../model/SleepSession.dart';
+import '../../model/sleep_night.dart';
+import '../theme/app_theme.dart';
+import '../utils/format.dart';
 import 'phase_section.dart';
 
 // How close a night was to its goal
