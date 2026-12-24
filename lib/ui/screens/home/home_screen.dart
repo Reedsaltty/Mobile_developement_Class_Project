@@ -38,11 +38,47 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void onEndPressed(Sleepsession session) async {
-    // null: under 30 minutes, so the service did not save it
-    final Sleepreport? report = widget.sessionService.stopSession(
-      DateTime.now(),
+  // The device clock was set back, so the session can not end now
+  void onClockMovedBack(Sleepsession session) async {
+    final bool? isDiscarded = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('The clock moved back'),
+        content: Text(
+          'This session started at ${clockText(timeOfDay(session.startTime))}, '
+          'which is later than the time now. Keep tracking and end it later, '
+          'or discard it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep tracking'),
+          ),
+        ],
+      ),
     );
+
+    if (isDiscarded == true && mounted) {
+      setState(() {
+        // A session of 0 minutes is ended but not saved
+        widget.sessionService.stopSession(session.startTime);
+      });
+    }
+  }
+
+  void onEndPressed(Sleepsession session) async {
+    final DateTime now = DateTime.now();
+    if (now.isBefore(session.startTime)) {
+      onClockMovedBack(session);
+      return;
+    }
+
+    // null: under 30 minutes, so the service did not save it
+    final Sleepreport? report = widget.sessionService.stopSession(now);
     setState(() {
       isTooShort = report == null;
     });

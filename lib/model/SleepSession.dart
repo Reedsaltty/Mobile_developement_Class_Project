@@ -28,16 +28,22 @@ class Sleepsession {
     return _end! ;
   }
   DateTime get plannedWakeTime {
-    final nightTime = DateTime(_start.year, _start.month, _start.day);
-    DateTime wake = nightTime.add(_goal.waketime);
-
+    final wake = _clockTime(_start, _goal.waketime.inMinutes);
     if (wake.isBefore(_start)) {
-      wake = wake.add(const Duration(days: 1));
+      return _clockTime(_start, _goal.waketime.inMinutes + 1440); // next day
     }
     return wake;
   }
 
-  DateTime get plannedBedTime => plannedWakeTime.subtract(_goal.targetGoal);
+  DateTime get plannedBedTime => _clockTime(
+    plannedWakeTime,
+    _goal.waketime.inMinutes - _goal.targetGoal.inMinutes,
+  );
+
+  // The clock time on that date, also on days when the clocks change.
+  // Adding a Duration to midnight would be an hour off on those days
+  DateTime _clockTime(DateTime date, int minutes) =>
+      DateTime(date.year, date.month, date.day, 0, minutes);
 
   /// False for a nap or a morning sleep, which has no useful bedtime gap.
   bool get touchesGoalHours =>
