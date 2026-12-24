@@ -5,12 +5,12 @@ import '../../../model/TrendSummary.dart';
 import '../../../service/sleep_goal_service.dart';
 import '../../../service/sleep_session_service.dart';
 import '../../../service/sleep_trend_service.dart';
-import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/app_button.dart';
-import 'day_report.dart';
-import 'report_tabs.dart';
-import 'trend_report.dart';
+import '../../widgets/day_report.dart';
+import '../../widgets/empty_report.dart';
+import '../../widgets/report_tabs.dart';
+import '../../widgets/trend_report.dart';
 
 class ReportScreen extends StatefulWidget {
   final SleepGoalService goalService;
@@ -197,7 +197,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                report ?? const _EmptyReport(),
+                report ?? const EmptyReport(),
               ],
             ),
           ),
@@ -209,33 +209,6 @@ class _ReportScreenState extends State<ReportScreen> {
                 onPressed: widget.onTrackPressed,
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EmptyReport extends StatelessWidget {
-  const _EmptyReport();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 56, horizontal: 12),
-      child: Column(
-        spacing: 14,
-        children: [
-          Icon(Icons.bedtime_outlined, size: 56, color: AppColors.accent),
-          Text(
-            'No sleep saved here yet',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-          Text(
-            'Track a night and it shows up in this report.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted),
-          ),
         ],
       ),
     );

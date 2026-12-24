@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../model/TrendSummary.dart';
-import '../../theme/app_theme.dart';
+import '../../model/TrendSummary.dart';
+import '../theme/app_theme.dart';
 
 enum ReportTab {
   day('Day', null),

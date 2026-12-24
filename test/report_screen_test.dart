@@ -11,9 +11,9 @@ import 'package:app/service/sleep_goal_service.dart';
 import 'package:app/service/sleep_session_service.dart';
 import 'package:app/service/sleep_trend_service.dart';
 import 'package:app/ui/app_shell.dart';
-import 'package:app/ui/screens/sleep_report/phase_section.dart';
 import 'package:app/ui/screens/sleep_report/report_screen.dart';
 import 'package:app/ui/theme/app_theme.dart';
+import 'package:app/ui/widgets/phase_section.dart';
 
 void main() {
   final now = DateTime(2026, 12, 24, 9); // a Thursday

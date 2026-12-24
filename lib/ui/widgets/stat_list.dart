@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_theme.dart';
+import '../theme/app_theme.dart';
 
 // Rows of a name on the left and its value on the right
 class StatList extends StatelessWidget {
