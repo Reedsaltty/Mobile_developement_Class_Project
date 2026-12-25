@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../model/SleepSession.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/big_readout.dart';
-import '../../widgets/message_banner.dart';
 import '../../widgets/sleep_timeline_bar.dart';
-import '../../widgets/title_card.dart';
 
 class SleepSessionScreen extends StatelessWidget {
   final Sleepsession session;
@@ -42,20 +41,17 @@ class SleepSessionScreen extends StatelessWidget {
                   caption:
                       'Tracking since ${clockText(timeOfDay(session.startTime))}',
                   value: timerText(slept),
-                  facts: [
-                    FactTile(label: 'Bed', value: clockText(goal.bedtime)),
-                    FactTile(label: 'Wake', value: clockText(goal.waketime)),
-                  ],
+                  child: SleepTimelineBar(
+                    goal: goal,
+                    bedtimeGap: session.bedtimeGap(),
+                    slept: slept,
+                  ),
                 ),
                 const SizedBox(height: 16),
-                TitleCard(
-                  title: 'Progress',
-                  child: SleepTimelineBar(slept: slept, goal: goal.targetGoal),
-                ),
-                const SizedBox(height: 16),
-                const MessageBanner(
-                  icon: Icons.mic_off,
-                  message: 'The microphone is off, so this night is tracked without sounds.',
+                const Text(
+                  'The microphone is off. You can open other tabs, and '
+                  'tracking keeps going until you end it.',
+                  style: TextStyle(color: AppColors.muted),
                 ),
               ],
             ),

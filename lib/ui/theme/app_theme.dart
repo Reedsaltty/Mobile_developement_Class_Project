@@ -38,5 +38,6 @@ final ThemeData appTheme = ThemeData(
   appBarTheme: const AppBarTheme(
     backgroundColor: AppColors.ground,
     centerTitle: false,
+    titleSpacing: 20, // in line with the cards
   ),
 );

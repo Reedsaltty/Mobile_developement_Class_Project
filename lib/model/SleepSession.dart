@@ -40,8 +40,8 @@ class Sleepsession {
     _goal.waketime.inMinutes - _goal.targetGoal.inMinutes,
   );
 
-  // The clock time on that date, also on days when the clocks change.
-  // Adding a Duration to midnight would be an hour off on those days
+  /// The clock time on that date, also on days when the clocks change.
+  /// Adding a Duration to midnight would be an hour off on those days
   DateTime _clockTime(DateTime date, int minutes) =>
       DateTime(date.year, date.month, date.day, 0, minutes);
 

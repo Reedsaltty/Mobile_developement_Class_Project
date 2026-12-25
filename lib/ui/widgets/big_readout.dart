@@ -6,12 +6,14 @@ class BigReadout extends StatelessWidget {
   final String caption;
   final String value;
   final List<FactTile> facts; // the small boxes under the value
+  final Widget? child; // shown under the value, for example a bar
 
   const BigReadout({
     super.key,
     required this.caption,
     required this.value,
-    required this.facts,
+    this.facts = const [],
+    this.child,
   });
 
   @override
@@ -31,10 +33,12 @@ class BigReadout extends StatelessWidget {
             style: const TextStyle(fontSize: 56, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
-          Row(
-            spacing: 8,
-            children: [for (final fact in facts) Expanded(child: fact)],
-          ),
+          if (facts.isNotEmpty)
+            Row(
+              spacing: 8,
+              children: [for (final fact in facts) Expanded(child: fact)],
+            ),
+          ?child,
         ],
       ),
     );
