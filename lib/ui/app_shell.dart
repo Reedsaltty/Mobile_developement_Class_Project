@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../model/night_profile.dart';
+import '../repository/mock_sleep_sample_repository.dart';
 import '../service/reminder_service.dart';
+import '../service/sleep_analysis_service.dart';
 import '../service/sleep_goal_service.dart';
 import '../service/sleep_session_service.dart';
 import '../service/sleep_trend_service.dart';
@@ -33,6 +36,9 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   // Only calculates and keeps no data, so it does not need to be shared
   final SleepTrendService trendService = SleepTrendService();
+  final SleepAnalysisService analysisService = SleepAnalysisService(
+    MockSleepSampleRepository(NightProfile.good),
+  );
   int _tab = 0;
   // Only the widgets that show a clock listen to this
   final ValueNotifier<DateTime> now = ValueNotifier(DateTime.now());
@@ -76,6 +82,7 @@ class _AppShellState extends State<AppShell> {
             builder: (context, now, child) => HomeScreen(
               goalService: widget.goalService,
               sessionService: widget.sessionService,
+              analysisService: analysisService,
               now: now,
             ),
           ),

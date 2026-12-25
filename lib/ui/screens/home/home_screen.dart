@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../model/SleepReport.dart';
 import '../../../model/SleepSession.dart';
+import '../../../service/sleep_analysis_service.dart';
 import '../../../service/sleep_goal_service.dart';
 import '../../../service/sleep_session_service.dart';
 import '../../utils/format.dart';
@@ -15,12 +16,14 @@ import '../sleep_session/sleep_session_screen.dart';
 class HomeScreen extends StatefulWidget {
   final SleepGoalService goalService;
   final SleepSessionService sessionService;
+  final SleepAnalysisService analysisService;
   final DateTime now; // AppShell sends a new one every second
 
   const HomeScreen({
     super.key,
     required this.goalService,
     required this.sessionService,
+    required this.analysisService,
     required this.now,
   });
 
@@ -84,6 +87,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     if (report != null) {
+      await widget.analysisService.analyse(session);
+      if (!mounted) return;
+
       final int? quality = await showModalBottomSheet<int>(
         context: context,
         isScrollControlled: true,
